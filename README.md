@@ -64,7 +64,14 @@ az deployment group create -g rg-my-aks -f main.bicep \
 
 ## RBAC
 
-Each identity needs to (a) list resources in the RG and (b) call the AKS start/stop action. By default the template grants **Reader** (`acdd72a7-3385-48ef-bd42-f606fba81ae7`) + **Azure Kubernetes Service Contributor Role** (`ed7f3fbd-7b88-4dd4-9017-9adb7ce333f8`) at the resource-group scope. AKS Contributor includes `Microsoft.ContainerService/managedClusters/*`, covering `start/action` and `stop/action`.
+Each identity needs to (a) list resources in the RG and (b) call the AKS start/stop action.
+
+By default the template grants 
+- **Reader** (`acdd72a7-3385-48ef-bd42-f606fba81ae7`)
+- **Azure Kubernetes Service Contributor Role** (`ed7f3fbd-7b88-4dd4-9017-9adb7ce333f8`)
+at the resource-group scope.
+
+AKS Contributor includes `Microsoft.ContainerService/managedClusters/*`, covering `start/action` and `stop/action`.
 
 ## Notes
 
