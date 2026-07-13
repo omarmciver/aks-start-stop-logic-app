@@ -4,6 +4,18 @@ A self-contained Bicep template that schedules **Azure Logic Apps** to **start**
 
 Deploys at **resource-group scope**. Distilled from an internal Mode3 Terraform stack and generalised for any subscription / resource group / cluster.
 
+## Which variant?
+
+The **default** (root `main.bicep`) is the **Consumption** Logic App — cheapest and simplest. Two alternatives exist for when Consumption is blocked by policy, or when you want to reuse dedicated compute:
+
+| Variant | Where | Hosting | Cost | Use when |
+|---|---|---|---|---|
+| **Consumption** (default) | root `main.bicep` | Multi-tenant `Microsoft.Logic/workflows` + ARM connector | Pay-per-run (≈ $0 at 2 runs/day) | The normal choice |
+| **Automation runbook** | [omarmciver/aks-start-stop-automation](https://github.com/omarmciver/aks-start-stop-automation) | Automation Account, **Free** tier | Free (500 job-min/mo) | Consumption **or** managed connectors are blocked, and you just want free + simple |
+| **Logic Apps Standard** | [`standard/`](./standard) | Workflow Standard **WS1** plan | ~$175/mo dedicated (amortizable) | You already run a WS1 plan, or must stay on single-tenant Logic Apps |
+
+> **Does the WS1 math add up?** A dedicated WS1 plan is **~$175/mo** — never worth it for *just* this scheduler (Consumption is ≈ $0 and the Automation variant is free). It only pays off when you **attach to a Workflow Standard plan you already run** (marginal cost ≈ $0, and one plan hosts many workflows) or you're already committed to single-tenant Logic Apps. The [`standard/`](./standard) option therefore supports **reusing an existing plan** (`existingHostingPlanId`) as well as creating one. If you simply need "Consumption is blocked, give me free," use the **Automation runbook** instead.
+
 ## What it creates
 
 | Resource | Count | Purpose |

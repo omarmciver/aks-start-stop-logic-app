@@ -1,0 +1,64 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "Recurrence": {
+        "type": "Recurrence",
+        "recurrence": {
+          "frequency": "Week",
+          "interval": 1,
+          "timeZone": "UTC",
+          "schedule": {
+            "hours": [ 18 ],
+            "weekDays": [ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" ]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Get_Resource_Group_Resources": {
+        "type": "Http",
+        "inputs": {
+          "method": "GET",
+          "uri": "@{appsetting('ARM_RESOURCE_MANAGER')}subscriptions/@{appsetting('SUBSCRIPTION_ID')}/resourceGroups/@{appsetting('RESOURCE_GROUP')}/resources?api-version=@{appsetting('RESOURCES_API_VERSION')}",
+          "authentication": {
+            "type": "ManagedServiceIdentity",
+            "audience": "@appsetting('ARM_RESOURCE_MANAGER')"
+          }
+        }
+      },
+      "Filter_AKS_clusters": {
+        "type": "Query",
+        "inputs": {
+          "from": "@body('Get_Resource_Group_Resources')?['value']",
+          "where": "@equals(item()?['type'], 'Microsoft.ContainerService/managedClusters')"
+        },
+        "runAfter": {
+          "Get_Resource_Group_Resources": [ "Succeeded" ]
+        }
+      },
+      "Apply_to_AKS_clusters": {
+        "type": "Foreach",
+        "foreach": "@body('Filter_AKS_clusters')",
+        "actions": {
+          "Invoke_AKS_action": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@{appsetting('ARM_RESOURCE_MANAGER')}@{substring(items('Apply_to_AKS_clusters')?['id'], 1)}/stop?api-version=@{appsetting('AKS_API_VERSION')}",
+              "authentication": {
+                "type": "ManagedServiceIdentity",
+                "audience": "@appsetting('ARM_RESOURCE_MANAGER')"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Filter_AKS_clusters": [ "Succeeded" ]
+        }
+      }
+    }
+  },
+  "kind": "Stateful"
+}
